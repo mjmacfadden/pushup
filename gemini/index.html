@@ -2,19 +2,19 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#121212" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="REP//LOG" />
   <title>REP//LOG — Pushup Tracker</title>
 
-  <!-- Inline Web App Manifest & Icons (populated dynamically via Canvas PNG & Blob) -->
-  <link id="pwa-manifest" rel="manifest" href="" />
+  <!-- Dynamic Favicon, Apple Touch Icon & Web App Manifest -->
   <link id="pwa-favicon" rel="icon" type="image/png" href="" />
   <link id="pwa-apple-icon" rel="apple-touch-icon" href="" />
+  <link id="pwa-manifest" rel="manifest" href="" />
 
-  <!-- Google Font: Inter & JetBrains Mono for crisp numbers -->
+  <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
@@ -38,8 +38,8 @@
               DEFAULT: '#39FF14',
               spotify: '#1DB954',
               dim: '#0E4429',
-              mid: '#006D32',
-              bright: '#26A641',
+              mid: '#1E7E34',
+              bright: '#28C745',
               peak: '#39FF14',
             }
           }
@@ -49,15 +49,24 @@
   </script>
 
   <style>
-    /* Minimal custom styling for scrollbars, neon glow, and smooth transitions */
+    :root {
+      color-scheme: dark;
+    }
+
     html, body {
       background-color: #121212;
       color: #FFFFFF;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-tap-highlight-color: transparent;
       overflow-x: hidden;
-      margin: 0;
-      padding: 0;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Safe-area notch support for mobile status bars */
+    .safe-header {
+      padding-top: env(safe-area-inset-top);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
     }
 
     /* Subtle custom scrollbar for the 52-week contribution matrix */
@@ -78,7 +87,7 @@
 
     /* Neon focus & glow utilities */
     .neon-glow {
-      box-shadow: 0 0 18px rgba(57, 255, 20, 0.25);
+      box-shadow: 0 0 18px rgba(57, 255, 20, 0.22);
     }
     .neon-text-glow {
       text-shadow: 0 0 12px rgba(57, 255, 20, 0.45);
@@ -95,23 +104,24 @@
     }
   </style>
 </head>
-      <!-- Right: Backup/Restore & Daily Line Graph Modal Trigger Icons -->
-      <div class="flex items-center gap-2">
-        <button
-          id="open-backup-btn"
-          type="button"
-          aria-label="Backup or Restore Data"
-          title="Backup / Restore JSON"
-          class="group relative p-2.5 rounded-xl bg-[#181818] hover:bg-[#282828] border border-[#282828] hover:border-[#39FF14]/60 text-neutral-300 hover:text-[#39FF14] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#39FF14]/50"
-        >
-          <!-- Minimal Database/Transfer SVG Icon -->
-          <svg class="w-5 h-5 transition-transform duration-200 group-hover:scale-105" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-        </button>
+<body class="min-h-screen flex flex-col bg-[#121212] text-white selection:bg-[#39FF14] selection:text-[#121212]">
 
+  <!-- Top Minimal Header Navigation -->
+  <header class="sticky top-0 z-30 bg-[#121212]/95 backdrop-blur-md border-b border-[#282828] safe-header">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Left: App Logo & Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-[#181818] border border-[#282828] flex items-center justify-center neon-glow">
+          <span class="w-3 h-3 rounded-sm bg-[#39FF14] block"></span>
+        </div>
+        <span class="font-mono font-bold tracking-tight text-lg text-white">
+          REP<span class="text-[#39FF14]">//</span>LOG
+        </span>
+      </div>
+
+      <!-- Right: Daily Line Graph Modal & Settings Modal Triggers -->
+      <div class="flex items-center gap-2">
+        <!-- Daily Line Graph Trigger -->
         <button
           id="open-chart-btn"
           type="button"
@@ -119,11 +129,24 @@
           title="Daily Progress Chart"
           class="group relative p-2.5 rounded-xl bg-[#181818] hover:bg-[#282828] border border-[#282828] hover:border-[#39FF14]/60 text-neutral-300 hover:text-[#39FF14] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#39FF14]/50"
         >
-          <!-- Crisp Line Chart SVG Icon -->
           <svg class="w-5 h-5 transition-transform duration-200 group-hover:scale-105" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 3v18h18" />
             <path d="m19 9-5 5-4-4-3 3" />
             <circle cx="19" cy="9" r="1.5" fill="currentColor" />
+          </svg>
+        </button>
+
+        <!-- Settings Gear Trigger -->
+        <button
+          id="open-settings-btn"
+          type="button"
+          aria-label="Open Settings"
+          title="Data & Settings"
+          class="group relative p-2.5 rounded-xl bg-[#181818] hover:bg-[#282828] border border-[#282828] hover:border-[#39FF14]/60 text-neutral-300 hover:text-[#39FF14] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#39FF14]/50"
+        >
+          <svg class="w-5 h-5 transition-transform duration-200 group-hover:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
         </button>
       </div>
@@ -131,33 +154,71 @@
   </header>
 
   <!-- Main Minimal Container -->
-  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6">
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col gap-6 sm:gap-8">
 
     <!-- Key Stats & Quick Logger Section -->
     <section class="grid grid-cols-1 md:grid-cols-12 gap-4">
 
-      <!-- Today & All-Time Minimal Counters -->
+      <!-- Active Day & All-Time Minimal Counters with Left/Right Chevrons -->
       <div class="md:col-span-5 bg-[#181818] border border-[#282828] rounded-2xl p-6 flex flex-col justify-between">
-        <div class="flex items-center justify-between">
-          <span id="selected-date-label" class="text-xs font-mono uppercase tracking-wider text-neutral-400">
-            TODAY
-          </span>
-          <!-- Subtle date selector so user can also inspect/edit past days if clicked on matrix -->
-          <input
-            type="date"
-            id="date-picker"
-            aria-label="Select date"
-            class="bg-[#282828] text-neutral-300 text-xs font-mono px-2.5 py-1 rounded-lg border border-transparent hover:border-neutral-600 focus:border-[#39FF14] focus:outline-none cursor-pointer"
-          />
+        <!-- Day Navigation Bar (< TODAY >) -->
+        <div class="flex items-center justify-between gap-2">
+          <button
+            id="prev-day-btn"
+            type="button"
+            aria-label="Previous day"
+            title="Previous day"
+            class="p-2 rounded-xl bg-[#282828] hover:bg-[#39FF14] text-neutral-300 hover:text-[#121212] transition-all duration-150 active:scale-95 focus:outline-none"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          </button>
+
+          <!-- Clickable Date Label (opens native date picker) + Jump to Today pill -->
+          <div class="flex flex-col items-center justify-center min-w-0 relative">
+            <label for="date-picker" class="cursor-pointer flex items-center gap-1.5 group">
+              <span id="selected-date-label" class="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-[#39FF14] truncate group-hover:underline">
+                TODAY
+              </span>
+            </label>
+            <input
+              type="date"
+              id="date-picker"
+              aria-label="Select date"
+              class="sr-only"
+            />
+            <button
+              id="jump-today-btn"
+              type="button"
+              class="hidden mt-1 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#282828] hover:bg-[#39FF14] text-[#39FF14] hover:text-[#121212] transition-colors"
+            >
+              JUMP TO TODAY
+            </button>
+          </div>
+
+          <button
+            id="next-day-btn"
+            type="button"
+            aria-label="Next day"
+            title="Next day"
+            class="p-2 rounded-xl bg-[#282828] hover:bg-[#39FF14] text-neutral-300 hover:text-[#121212] transition-all duration-150 active:scale-95 focus:outline-none"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
         </div>
 
-        <div class="my-4 flex items-baseline gap-3">
+        <!-- Primary Rep Counter -->
+        <div class="my-5 flex items-baseline justify-center sm:justify-start gap-3">
           <span id="day-count-display" class="font-mono text-5xl sm:text-6xl font-bold tracking-tight text-[#39FF14] neon-text-glow">
             0
           </span>
           <span class="text-sm text-neutral-400 font-medium">pushups</span>
         </div>
 
+        <!-- All-Time Footer -->
         <div class="pt-3 border-t border-[#282828] flex items-center justify-between text-xs text-neutral-400">
           <span>ALL-TIME TOTAL</span>
           <span id="total-count-display" class="font-mono font-semibold text-white text-sm">0</span>
@@ -169,20 +230,20 @@
         <div>
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-mono uppercase tracking-wider text-neutral-400">QUICK LOG</span>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-1.5">
               <button
-                id="sub-five-btn"
+                id="decrement-btn"
                 type="button"
-                class="text-xs font-mono text-neutral-400 hover:text-[#39FF14] transition-colors px-2 py-0.5 rounded bg-[#282828]/60 hover:bg-[#282828]"
-                title="Subtract 5 pushups"
+                class="text-xs font-mono bg-[#282828] hover:bg-neutral-700 text-neutral-300 hover:text-white transition-colors px-2.5 py-1 rounded-lg active:scale-95"
+                title="Subtract 5 reps from selected day"
               >
                 -5
               </button>
               <button
                 id="reset-day-btn"
                 type="button"
-                class="text-xs font-mono text-neutral-500 hover:text-red-400 transition-colors px-2 py-0.5 rounded"
-                title="Reset selected day to 0"
+                class="text-xs font-mono text-neutral-400 hover:text-red-400 transition-colors px-2.5 py-1 rounded-lg hover:bg-red-500/10"
+                title="Clear only the selected day's count"
               >
                 CLEAR
               </button>
@@ -279,9 +340,9 @@
       </div>
 
       <!-- Subtle Selected Cell / Hover Readout Footer -->
-      <div class="mt-3 pt-3 border-t border-[#282828]/80 flex items-center justify-between gap-2 text-xs font-mono text-neutral-400">
-        <span id="matrix-hover-status" class="truncate">Hover or tap any square to inspect or edit that day</span>
-        <span id="storage-status-badge" class="text-neutral-500 shrink-0">Saved locally</span>
+      <div class="mt-3 pt-3 border-t border-[#282828]/80 flex items-center justify-between text-xs font-mono text-neutral-400">
+        <span id="matrix-hover-status">Hover or tap any square to inspect or edit that day</span>
+        <span id="storage-mode-badge" class="text-neutral-500 hidden sm:inline">Local storage active</span>
       </div>
     </section>
 
@@ -292,82 +353,6 @@
     id="matrix-tooltip"
     class="pointer-events-none fixed z-50 hidden px-2.5 py-1.5 rounded-lg bg-[#121212] border border-[#39FF14]/50 text-xs font-mono text-white shadow-xl whitespace-nowrap"
   ></div>
-
-  <!-- Minimal JSON Backup / Restore Modal (Google Sites Sandbox Safeguard) -->
-  <div
-    id="backup-modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="backup-modal-title"
-    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm transition-opacity"
-  >
-    <div class="w-full max-w-md bg-[#181818] border border-[#282828] rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col gap-4">
-      <div class="flex items-center justify-between">
-        <h3 id="backup-modal-title" class="font-mono font-bold text-base text-white flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-[#39FF14] inline-block"></span>
-          DATA BACKUP
-        </h3>
-        <button
-          id="close-backup-btn"
-          type="button"
-          aria-label="Close backup modal"
-          class="p-2 rounded-xl bg-[#282828] hover:bg-neutral-700 text-neutral-300 hover:text-white transition-colors"
-        >
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <p class="text-xs text-neutral-400 leading-relaxed">
-        Export or restore your pushup log as JSON. Useful if browser privacy settings clear embedded iframe storage.
-      </p>
-
-      <div class="grid grid-cols-2 gap-2.5">
-        <button
-          id="export-json-btn"
-          type="button"
-          class="py-2.5 px-3 rounded-xl bg-[#282828] hover:bg-[#39FF14] text-white hover:text-[#121212] font-mono font-semibold text-xs transition-colors"
-        >
-          DOWNLOAD JSON
-        </button>
-        <button
-          id="copy-json-btn"
-          type="button"
-          class="py-2.5 px-3 rounded-xl bg-[#282828] hover:bg-[#39FF14] text-white hover:text-[#121212] font-mono font-semibold text-xs transition-colors"
-        >
-          COPY JSON
-        </button>
-      </div>
-
-      <div class="border-t border-[#282828] pt-3 flex flex-col gap-2">
-        <label for="import-json-input" class="text-[11px] font-mono uppercase tracking-wider text-neutral-400">
-          RESTORE FROM JSON
-        </label>
-        <textarea
-          id="import-json-input"
-          rows="3"
-          placeholder='{"2026-12-02": 50}'
-          class="w-full bg-[#121212] border border-[#282828] focus:border-[#39FF14] rounded-xl p-2.5 text-xs font-mono text-white placeholder-neutral-600 focus:outline-none resize-none"
-        ></textarea>
-        <div class="flex items-center justify-between gap-2">
-          <label class="text-xs font-mono text-neutral-400 hover:text-[#39FF14] cursor-pointer underline underline-offset-2">
-            Load .json file
-            <input id="import-file-input" type="file" accept=".json,application/json" class="hidden" />
-          </label>
-          <button
-            id="apply-import-btn"
-            type="button"
-            class="px-4 py-2 rounded-xl bg-[#1DB954] hover:bg-[#39FF14] text-[#121212] font-mono font-semibold text-xs transition-colors"
-          >
-            RESTORE DATA
-          </button>
-        </div>
-        <p id="backup-feedback" class="text-xs font-mono text-[#39FF14] hidden"></p>
-      </div>
-    </div>
-  </div>
 
   <!-- Daily Line Graph Modal -->
   <div
@@ -394,7 +379,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <!-- Range Toggle (14D / 30D / ALL) -->
+          <!-- Range Toggle (14D / 30D / 90D) -->
           <div class="flex bg-[#121212] p-1 rounded-xl border border-[#282828] text-xs font-mono">
             <button type="button" data-range="14" class="range-btn px-2.5 py-1 rounded-lg text-neutral-400 hover:text-white transition-colors">14D</button>
             <button type="button" data-range="30" class="range-btn px-2.5 py-1 rounded-lg bg-[#282828] text-[#39FF14] font-semibold transition-colors">30D</button>
@@ -405,7 +390,7 @@
           <button
             id="close-chart-btn"
             type="button"
-            aria-label="Close modal"
+            aria-label="Close chart modal"
             class="p-2 rounded-xl bg-[#282828] hover:bg-neutral-700 text-neutral-300 hover:text-white transition-colors"
           >
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -434,61 +419,211 @@
     </div>
   </div>
 
+  <!-- Settings Modal (Export / Import / Clear All Data) -->
+  <div
+    id="settings-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-modal-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm transition-opacity"
+  >
+    <div class="w-full max-w-md bg-[#181818] border border-[#282828] rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col gap-5">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between">
+        <h3 id="settings-modal-title" class="font-mono font-bold text-base sm:text-lg text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#39FF14] inline-block"></span>
+          SETTINGS & DATA
+        </h3>
+        <button
+          id="close-settings-btn"
+          type="button"
+          aria-label="Close settings modal"
+          class="p-2 rounded-xl bg-[#282828] hover:bg-neutral-700 text-neutral-300 hover:text-white transition-colors"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Export Section -->
+      <div class="flex flex-col gap-2.5">
+        <span class="text-xs font-mono uppercase tracking-wider text-neutral-400">EXPORT BACKUP</span>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            id="download-json-btn"
+            type="button"
+            class="py-2.5 px-3 rounded-xl bg-[#1DB954] hover:bg-[#39FF14] text-[#121212] font-mono font-bold text-xs transition-all active:scale-95"
+          >
+            DOWNLOAD JSON
+          </button>
+          <button
+            id="copy-json-btn"
+            type="button"
+            class="py-2.5 px-3 rounded-xl bg-[#282828] hover:bg-neutral-700 text-white font-mono font-semibold text-xs transition-all active:scale-95"
+          >
+            COPY JSON
+          </button>
+        </div>
+      </div>
+
+      <!-- Import / Restore Section -->
+      <div class="flex flex-col gap-2.5 pt-3 border-t border-[#282828]">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono uppercase tracking-wider text-neutral-400">RESTORE DATA</span>
+          <label for="restore-file-input" class="text-[11px] font-mono text-[#39FF14] hover:underline cursor-pointer">
+            UPLOAD .JSON FILE
+          </label>
+          <input id="restore-file-input" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+        <textarea
+          id="restore-json-textarea"
+          rows="2"
+          placeholder='Paste JSON backup here e.g. {"2026-12-02": 50}'
+          class="w-full bg-[#121212] border border-[#282828] focus:border-[#39FF14] rounded-xl p-3 text-xs font-mono text-white placeholder-neutral-500 focus:outline-none resize-none"
+        ></textarea>
+        <button
+          id="apply-restore-btn"
+          type="button"
+          class="w-full py-2.5 rounded-xl bg-[#282828] hover:bg-[#39FF14] text-white hover:text-[#121212] font-mono font-bold text-xs transition-all active:scale-95"
+        >
+          RESTORE FROM JSON
+        </button>
+      </div>
+
+      <!-- Danger Zone: Clear All Data with Two-Step Confirmation -->
+      <div class="flex flex-col gap-2.5 pt-3 border-t border-[#282828]">
+        <span class="text-xs font-mono uppercase tracking-wider text-red-400">DANGER ZONE</span>
+        <button
+          id="clear-all-trigger-btn"
+          type="button"
+          class="w-full py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-mono font-bold text-xs transition-all active:scale-95"
+        >
+          CLEAR ALL DATA
+        </button>
+
+        <!-- Inline Confirmation Row (Hidden until triggered) -->
+        <div id="clear-all-confirm-row" class="hidden grid-cols-2 gap-2">
+          <button
+            id="confirm-wipe-btn"
+            type="button"
+            class="py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-mono font-bold text-xs transition-all active:scale-95"
+          >
+            CONFIRM WIPE ALL?
+          </button>
+          <button
+            id="cancel-wipe-btn"
+            type="button"
+            class="py-2.5 rounded-xl bg-[#282828] hover:bg-neutral-700 text-neutral-300 font-mono font-semibold text-xs transition-all active:scale-95"
+          >
+            CANCEL
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Feedback Status Message -->
+      <p id="settings-feedback" class="hidden text-center text-xs font-mono text-[#39FF14]"></p>
+    </div>
+  </div>
+
   <script>
     /**
-     * REP//LOG — Minimal Single-File Pushup Tracker PWA (Google Sites Sandboxed Iframe Edition)
-     * Features SafeStorage fallback, Canvas PNG icon generation, sandbox-safe PWA init,
-     * 52-week GitHub-style matrix, and interactive HTML5 Canvas daily line chart modal.
+     * REP//LOG — Minimal Single-File Pushup Tracker PWA
+     * Optimized for standalone PWA usage & Google Sites sandboxed iframes.
      */
     (function () {
       'use strict';
 
       // ==========================================
-      // 1. CANVAS PNG ICON & SANDBOX-SAFE PWA INIT
+      // 1. SAFE STORAGE WRAPPER (GOOGLE SITES SAFE)
       // ==========================================
-      function generateCanvasIconDataURL(size) {
+      const STORAGE_KEY = 'replog_pushup_entries_v1';
+      const SafeStorage = (function () {
+        let memoryFallback = {};
+        let isPersistent = false;
+
+        try {
+          const testKey = '__replog_storage_test__';
+          window.localStorage.setItem(testKey, '1');
+          window.localStorage.removeItem(testKey);
+          isPersistent = true;
+        } catch (e) {
+          isPersistent = false;
+        }
+
+        return {
+          isPersistent,
+          getItem(key) {
+            if (isPersistent) {
+              try {
+                return window.localStorage.getItem(key);
+              } catch (e) {
+                return memoryFallback[key] || null;
+              }
+            }
+            return memoryFallback[key] || null;
+          },
+          setItem(key, val) {
+            memoryFallback[key] = val;
+            if (isPersistent) {
+              try {
+                window.localStorage.setItem(key, val);
+              } catch (e) {
+                // Keep in memory fallback if quota exceeded
+              }
+            }
+          },
+          removeItem(key) {
+            delete memoryFallback[key];
+            if (isPersistent) {
+              try {
+                window.localStorage.removeItem(key);
+              } catch (e) {}
+            }
+          }
+        };
+      })();
+
+      // ==========================================
+      // 2. PWA OFFSCREEN PNG ICONS & MANIFEST
+      // ==========================================
+      function generatePngIconDataUrl(size) {
         try {
           const canvas = document.createElement('canvas');
           canvas.width = size;
           canvas.height = size;
           const ctx = canvas.getContext('2d');
-          if (!ctx) return '';
 
-          // Background rounded square (#121212)
-          const radius = Math.round(size * 0.22);
+          // Rounded dark grey background
+          const r = size * 0.22;
           ctx.fillStyle = '#121212';
           ctx.beginPath();
-          ctx.moveTo(radius, 0);
-          ctx.lineTo(size - radius, 0);
-          ctx.quadraticCurveTo(size, 0, size, radius);
-          ctx.lineTo(size, size - radius);
-          ctx.quadraticCurveTo(size, size, size - radius, size);
-          ctx.lineTo(radius, size);
-          ctx.quadraticCurveTo(0, size, 0, size - radius);
-          ctx.lineTo(0, radius);
-          ctx.quadraticCurveTo(0, 0, radius, 0);
+          ctx.moveTo(r, 0);
+          ctx.lineTo(size - r, 0);
+          ctx.quadraticCurveTo(size, 0, size, r);
+          ctx.lineTo(size, size - r);
+          ctx.quadraticCurveTo(size, size, size - r, size);
+          ctx.lineTo(r, size);
+          ctx.quadraticCurveTo(0, size, 0, size - r);
+          ctx.lineTo(0, r);
+          ctx.quadraticCurveTo(0, 0, r, 0);
           ctx.closePath();
           ctx.fill();
 
-          // Subtle Neon Border
-          ctx.strokeStyle = '#39FF14';
-          ctx.lineWidth = Math.max(2, Math.round(size * 0.04));
+          // Subtle border
+          ctx.strokeStyle = '#282828';
+          ctx.lineWidth = Math.max(2, size * 0.02);
           ctx.stroke();
 
-          // Minimalist Neon Green Bar/Dumbbell Emblem
+          // Neon green inner emblem
+          const pad = size * 0.28;
+          const innerSize = size - pad * 2;
+          const ir = size * 0.1;
           ctx.fillStyle = '#39FF14';
-          const barW = Math.round(size * 0.44);
-          const barH = Math.round(size * 0.10);
-          const plateW = Math.round(size * 0.11);
-          const plateH = Math.round(size * 0.34);
-          const cx = size / 2;
-          const cy = size / 2;
-
-          // Center bar
-          ctx.fillRect(cx - barW / 2, cy - barH / 2, barW, barH);
-          // Left & right weight plates
-          ctx.fillRect(cx - barW / 2 - plateW * 0.4, cy - plateH / 2, plateW, plateH);
-          ctx.fillRect(cx + barW / 2 - plateW * 0.6, cy - plateH / 2, plateW, plateH);
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(pad, pad, innerSize, innerSize, ir) : ctx.fillRect(pad, pad, innerSize, innerSize);
+          ctx.fill();
 
           return canvas.toDataURL('image/png');
         } catch (e) {
@@ -498,17 +633,16 @@
 
       function initPWA() {
         try {
-          const icon192 = generateCanvasIconDataURL(192);
-          const icon512 = generateCanvasIconDataURL(512);
+          const icon192 = generatePngIconDataUrl(192);
+          const icon512 = generatePngIconDataUrl(512);
 
           if (icon192) {
             const favicon = document.getElementById('pwa-favicon');
             const appleIcon = document.getElementById('pwa-apple-icon');
-            if (favicon) favicon.setAttribute('href', icon192);
-            if (appleIcon) appleIcon.setAttribute('href', icon192);
+            if (favicon) favicon.href = icon192;
+            if (appleIcon) appleIcon.href = icon192;
           }
 
-          // Generate Web App Manifest safely
           const manifest = {
             name: 'REP//LOG Pushup Tracker',
             short_name: 'REP//LOG',
@@ -528,16 +662,13 @@
           const manifestLink = document.getElementById('pwa-manifest');
           if (manifestLink) manifestLink.setAttribute('href', manifestURL);
 
-          // Only attempt Service Worker registration when top-level over HTTP/HTTPS (avoids Google Sites iframe errors)
-          const isTopWindow = (function () {
-            try { return window.self === window.top; } catch (e) { return false; }
-          })();
-
-          if (isTopWindow && 'serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+          // Register inline Service Worker only when top-level (skip in cross-origin iframes like Google Sites)
+          const isTopLevel = window.self === window.top;
+          if (isTopLevel && 'serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
             const swCode = `
-              const CACHE_NAME = 'replog-v1';
-              self.addEventListener('install', (e) => { self.skipWaiting(); });
-              self.addEventListener('activate', (e) => { e.waitUntil(clients.claim()); });
+              const CACHE_NAME = 'replog-v2';
+              self.addEventListener('install', () => self.skipWaiting());
+              self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
               self.addEventListener('fetch', (e) => {
                 if (e.request.method !== 'GET') return;
                 e.respondWith(
@@ -558,60 +689,12 @@
             const swURL = URL.createObjectURL(swBlob);
             navigator.serviceWorker.register(swURL).catch(() => {});
           }
-        } catch (err) {
-          // Silent graceful fallback inside sandboxed Google Sites iframes
-        }
+        } catch (err) {}
       }
 
       // ==========================================
-      // 2. SAFE STORAGE WRAPPER (SANDBOX-RESILIENT)
+      // 3. DATE & STORAGE UTILITIES
       // ==========================================
-      const SafeStorage = (function () {
-        const memoryStore = {};
-        let persistentAvailable = false;
-
-        try {
-          const testKey = '__replog_storage_test__';
-          window.localStorage.setItem(testKey, '1');
-          window.localStorage.removeItem(testKey);
-          persistentAvailable = true;
-        } catch (e) {
-          persistentAvailable = false;
-        }
-
-        return {
-          isPersistent: function () {
-            return persistentAvailable;
-          },
-          getItem: function (key) {
-            if (persistentAvailable) {
-              try {
-                return window.localStorage.getItem(key);
-              } catch (e) {
-                persistentAvailable = false;
-              }
-            }
-            return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
-          },
-          setItem: function (key, value) {
-            memoryStore[key] = String(value);
-            if (persistentAvailable) {
-              try {
-                window.localStorage.setItem(key, String(value));
-              } catch (e) {
-                persistentAvailable = false;
-              }
-            }
-          }
-        };
-      })();
-
-      // ==========================================
-      // 3. DATE & ENTRY PERSISTENCE UTILITIES
-      // ==========================================
-      const STORAGE_KEY = 'replog_pushup_entries_v1';
-
-      // Format Date object to local YYYY-MM-DD
       function toLocalISO(date) {
         const y = date.getFullYear();
         const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -619,75 +702,75 @@
         return `${y}-${m}-${d}`;
       }
 
-      // Parse YYYY-MM-DD cleanly into local Date
       function fromLocalISO(isoStr) {
         const [y, m, d] = isoStr.split('-').map(Number);
         return new Date(y, m - 1, d);
       }
 
-      // Human-friendly date display (e.g., "Dec 2, 2026")
+      function shiftISODate(isoStr, deltaDays) {
+        const d = fromLocalISO(isoStr);
+        d.setDate(d.getDate() + deltaDays);
+        return toLocalISO(d);
+      }
+
       function formatDisplayDate(isoStr) {
         const d = fromLocalISO(isoStr);
         return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-      }
-
-      function sanitizeEntries(obj) {
-        const clean = {};
-        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return clean;
-        for (const key in obj) {
-          if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
-            const num = parseInt(obj[key], 10);
-            if (!isNaN(num) && num > 0) {
-              clean[key] = num;
-            }
-          }
-        }
-        return clean;
       }
 
       function loadEntries() {
         try {
           const raw = SafeStorage.getItem(STORAGE_KEY);
           if (!raw) return {};
-          return sanitizeEntries(JSON.parse(raw));
+          const parsed = JSON.parse(raw);
+          return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed : {};
         } catch (e) {
           return {};
         }
       }
 
       function saveEntries(data) {
-        try {
-          SafeStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        } catch (e) {}
+        SafeStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       }
 
       // ==========================================
       // 4. APPLICATION STATE & DOM REFERENCES
       // ==========================================
-      let entries = loadEntries(); // Map of { 'YYYY-MM-DD': number }
+      let entries = loadEntries();
       const todayISO = toLocalISO(new Date());
+      const yesterdayISO = shiftISODate(todayISO, -1);
+      const tomorrowISO = shiftISODate(todayISO, 1);
+
       let selectedDate = todayISO;
       let chartRangeDays = 30;
       let chartPointsCache = [];
 
+      // Counter Card DOM
+      const prevDayBtn = document.getElementById('prev-day-btn');
+      const nextDayBtn = document.getElementById('next-day-btn');
+      const jumpTodayBtn = document.getElementById('jump-today-btn');
       const datePicker = document.getElementById('date-picker');
       const selectedDateLabel = document.getElementById('selected-date-label');
       const dayCountDisplay = document.getElementById('day-count-display');
       const totalCountDisplay = document.getElementById('total-count-display');
       const activeDaysCountEl = document.getElementById('active-days-count');
+
+      // Quick Log DOM
       const customLogForm = document.getElementById('custom-log-form');
       const customRepInput = document.getElementById('custom-rep-input');
-      const subFiveBtn = document.getElementById('sub-five-btn');
+      const decrementBtn = document.getElementById('decrement-btn');
       const resetDayBtn = document.getElementById('reset-day-btn');
       const quickAddBtns = document.querySelectorAll('.quick-add-btn');
 
+      // Matrix DOM
       const contributionGrid = document.getElementById('contribution-grid');
       const matrixMonths = document.getElementById('matrix-months');
       const matrixScrollContainer = document.getElementById('matrix-scroll-container');
       const matrixTooltip = document.getElementById('matrix-tooltip');
       const matrixHoverStatus = document.getElementById('matrix-hover-status');
-      const storageStatusBadge = document.getElementById('storage-status-badge');
+      const storageModeBadge = document.getElementById('storage-mode-badge');
 
+      // Chart Modal DOM
       const chartModal = document.getElementById('chart-modal');
       const openChartBtn = document.getElementById('open-chart-btn');
       const closeChartBtn = document.getElementById('close-chart-btn');
@@ -698,33 +781,51 @@
       const chartPeakVal = document.getElementById('chart-peak-val');
       const chartAvgVal = document.getElementById('chart-avg-val');
 
-      const backupModal = document.getElementById('backup-modal');
-      const openBackupBtn = document.getElementById('open-backup-btn');
-      const closeBackupBtn = document.getElementById('close-backup-btn');
-      const exportJsonBtn = document.getElementById('export-json-btn');
+      // Settings Modal DOM
+      const settingsModal = document.getElementById('settings-modal');
+      const openSettingsBtn = document.getElementById('open-settings-btn');
+      const closeSettingsBtn = document.getElementById('close-settings-btn');
+      const downloadJsonBtn = document.getElementById('download-json-btn');
       const copyJsonBtn = document.getElementById('copy-json-btn');
-      const importJsonInput = document.getElementById('import-json-input');
-      const importFileInput = document.getElementById('import-file-input');
-      const applyImportBtn = document.getElementById('apply-import-btn');
-      const backupFeedback = document.getElementById('backup-feedback');
+      const restoreFileInput = document.getElementById('restore-file-input');
+      const restoreJsonTextarea = document.getElementById('restore-json-textarea');
+      const applyRestoreBtn = document.getElementById('apply-restore-btn');
+      const clearAllTriggerBtn = document.getElementById('clear-all-trigger-btn');
+      const clearAllConfirmRow = document.getElementById('clear-all-confirm-row');
+      const confirmWipeBtn = document.getElementById('confirm-wipe-btn');
+      const cancelWipeBtn = document.getElementById('cancel-wipe-btn');
+      const settingsFeedback = document.getElementById('settings-feedback');
+
+      if (storageModeBadge && !SafeStorage.isPersistent) {
+        storageModeBadge.textContent = 'Session mode (use Settings to backup)';
+      }
 
       // ==========================================
       // 5. CORE ACTIONS & UI UPDATES
       // ==========================================
       function addPushups(amount) {
         const val = parseInt(amount, 10);
-        if (isNaN(val) || val === 0) return;
+        if (isNaN(val) || val <= 0) return;
         const current = entries[selectedDate] || 0;
-        const next = Math.max(0, current + val);
-        if (next === 0) {
+        entries[selectedDate] = current + val;
+        saveEntries(entries);
+        renderAll();
+      }
+
+      function decrementPushups(amount) {
+        const current = entries[selectedDate] || 0;
+        if (current <= 0) return;
+        const nextVal = Math.max(0, current - amount);
+        if (nextVal === 0) {
           delete entries[selectedDate];
         } else {
-          entries[selectedDate] = next;
+          entries[selectedDate] = nextVal;
         }
         saveEntries(entries);
         renderAll();
       }
 
+      // Strictly clears ONLY the currently active/selected day
       function clearSelectedDay() {
         if (!entries[selectedDate]) return;
         delete entries[selectedDate];
@@ -744,16 +845,26 @@
         const count = entries[selectedDate] || 0;
         dayCountDisplay.textContent = count.toLocaleString();
 
+        // Update active date label & Jump to Today button
         if (selectedDate === todayISO) {
           selectedDateLabel.textContent = 'TODAY';
           selectedDateLabel.classList.add('text-[#39FF14]');
-          selectedDateLabel.classList.remove('text-neutral-400');
+          selectedDateLabel.classList.remove('text-white');
+          jumpTodayBtn.classList.add('hidden');
         } else {
-          selectedDateLabel.textContent = formatDisplayDate(selectedDate).toUpperCase();
+          if (selectedDate === yesterdayISO) {
+            selectedDateLabel.textContent = 'YESTERDAY';
+          } else if (selectedDate === tomorrowISO) {
+            selectedDateLabel.textContent = 'TOMORROW';
+          } else {
+            selectedDateLabel.textContent = formatDisplayDate(selectedDate).toUpperCase();
+          }
           selectedDateLabel.classList.remove('text-[#39FF14]');
-          selectedDateLabel.classList.add('text-neutral-400');
+          selectedDateLabel.classList.add('text-white');
+          jumpTodayBtn.classList.remove('hidden');
         }
 
+        // Calculate All-Time Total & Active Days
         let total = 0;
         let activeDays = 0;
         for (const key in entries) {
@@ -764,14 +875,6 @@
         }
         totalCountDisplay.textContent = total.toLocaleString();
         activeDaysCountEl.textContent = `${activeDays} active ${activeDays === 1 ? 'day' : 'days'}`;
-
-        if (!SafeStorage.isPersistent()) {
-          storageStatusBadge.textContent = 'Session mode (use Backup)';
-          storageStatusBadge.classList.add('text-amber-400');
-        } else {
-          storageStatusBadge.textContent = 'Saved locally';
-          storageStatusBadge.classList.remove('text-amber-400');
-        }
       }
 
       // ==========================================
@@ -881,9 +984,7 @@
       function openChartModal() {
         chartModal.classList.remove('hidden');
         chartModal.classList.add('flex');
-        requestAnimationFrame(() => {
-          renderLineChart();
-        });
+        requestAnimationFrame(() => renderLineChart());
       }
 
       function closeChartModal() {
@@ -1029,7 +1130,7 @@
         });
       }
 
-      function handleChartPointerMove(clientX, clientY) {
+      function handleChartPointerMove(clientX) {
         if (chartPointsCache.length === 0) return;
         const rect = chartCanvas.getBoundingClientRect();
         const relX = clientX - rect.left;
@@ -1064,24 +1165,96 @@
       }
 
       // ==========================================
-      // 8. JSON BACKUP & RESTORE MODAL LOGIC
+      // 8. SETTINGS MODAL (DOWNLOAD / RESTORE / WIPE)
       // ==========================================
-      function showBackupMessage(msg, isError) {
-        backupFeedback.textContent = msg;
-        backupFeedback.classList.remove('hidden', 'text-[#39FF14]', 'text-red-400');
-        backupFeedback.classList.add(isError ? 'text-red-400' : 'text-[#39FF14]');
+      function showSettingsFeedback(msg, isError = false) {
+        settingsFeedback.textContent = msg;
+        settingsFeedback.classList.remove('hidden', 'text-[#39FF14]', 'text-red-400');
+        settingsFeedback.classList.add(isError ? 'text-red-400' : 'text-[#39FF14]');
       }
 
-      function openBackupModal() {
-        backupFeedback.classList.add('hidden');
-        importJsonInput.value = JSON.stringify(entries);
-        backupModal.classList.remove('hidden');
-        backupModal.classList.add('flex');
+      function resetWipeConfirmation() {
+        clearAllTriggerBtn.classList.remove('hidden');
+        clearAllConfirmRow.classList.add('hidden');
+        clearAllConfirmRow.classList.remove('grid');
       }
 
-      function closeBackupModal() {
-        backupModal.classList.add('hidden');
-        backupModal.classList.remove('flex');
+      function openSettingsModal() {
+        resetWipeConfirmation();
+        settingsFeedback.classList.add('hidden');
+        restoreJsonTextarea.value = '';
+        settingsModal.classList.remove('hidden');
+        settingsModal.classList.add('flex');
+      }
+
+      function closeSettingsModal() {
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+        resetWipeConfirmation();
+      }
+
+      function downloadJSONBackup() {
+        try {
+          const jsonStr = JSON.stringify(entries, null, 2);
+          const blob = new Blob([jsonStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `replog-backup-${todayISO}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showSettingsFeedback('Backup file downloaded.');
+        } catch (e) {
+          showSettingsFeedback('Download blocked by browser.', true);
+        }
+      }
+
+      function copyJSONBackup() {
+        try {
+          const jsonStr = JSON.stringify(entries);
+          restoreJsonTextarea.value = jsonStr;
+          restoreJsonTextarea.select();
+          document.execCommand('copy');
+          showSettingsFeedback('JSON copied to clipboard.');
+        } catch (e) {
+          showSettingsFeedback('Could not copy automatically.', true);
+        }
+      }
+
+      function parseAndApplyJSON(rawText) {
+        try {
+          const parsed = JSON.parse(rawText.trim());
+          if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+            throw new Error('Invalid format');
+          }
+          const cleaned = {};
+          let importedDays = 0;
+          for (const key in parsed) {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+              const num = parseInt(parsed[key], 10);
+              if (!isNaN(num) && num > 0) {
+                cleaned[key] = num;
+                importedDays++;
+              }
+            }
+          }
+          entries = cleaned;
+          saveEntries(entries);
+          renderAll();
+          showSettingsFeedback(`Restored ${importedDays} active day${importedDays === 1 ? '' : 's'}.`);
+        } catch (e) {
+          showSettingsFeedback('Invalid JSON format. Check your backup.', true);
+        }
+      }
+
+      function wipeAllData() {
+        entries = {};
+        SafeStorage.removeItem(STORAGE_KEY);
+        renderAll();
+        resetWipeConfirmation();
+        showSettingsFeedback('All pushup data cleared.');
       }
 
       // ==========================================
@@ -1095,17 +1268,30 @@
         }
       }
 
+      // Day Navigation Chevrons & Date Picker
       datePicker.value = todayISO;
-      datePicker.max = todayISO;
       datePicker.addEventListener('change', (e) => {
         if (e.target.value) setSelectedDate(e.target.value);
       });
 
-      quickAddBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          addPushups(btn.dataset.add);
-        });
+      prevDayBtn.addEventListener('click', () => {
+        setSelectedDate(shiftISODate(selectedDate, -1));
       });
+
+      nextDayBtn.addEventListener('click', () => {
+        setSelectedDate(shiftISODate(selectedDate, 1));
+      });
+
+      jumpTodayBtn.addEventListener('click', () => {
+        setSelectedDate(todayISO);
+      });
+
+      // Quick Add & Decrement Controls
+      quickAddBtns.forEach((btn) => {
+        btn.addEventListener('click', () => addPushups(btn.dataset.add));
+      });
+
+      decrementBtn.addEventListener('click', () => decrementPushups(5));
 
       customLogForm.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -1116,81 +1302,14 @@
         }
       });
 
-      subFiveBtn.addEventListener('click', () => addPushups(-5));
+      // Clear Selected Day Only
       resetDayBtn.addEventListener('click', clearSelectedDay);
 
-      // Chart Modal Events
+      // Chart Modal Listeners
       openChartBtn.addEventListener('click', openChartModal);
       closeChartBtn.addEventListener('click', closeChartModal);
       chartModal.addEventListener('click', (e) => {
         if (e.target === chartModal) closeChartModal();
-      });
-
-      // Backup Modal Events
-      openBackupBtn.addEventListener('click', openBackupModal);
-      closeBackupBtn.addEventListener('click', closeBackupModal);
-      backupModal.addEventListener('click', (e) => {
-        if (e.target === backupModal) closeBackupModal();
-      });
-
-      exportJsonBtn.addEventListener('click', () => {
-        try {
-          const jsonStr = JSON.stringify(entries, null, 2);
-          const blob = new Blob([jsonStr], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `replog-backup-${todayISO}.json`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-          showBackupMessage('Downloaded JSON backup.', false);
-        } catch (err) {
-          showBackupMessage('Download blocked in sandbox; use Copy JSON.', true);
-        }
-      });
-
-      copyJsonBtn.addEventListener('click', () => {
-        try {
-          importJsonInput.value = JSON.stringify(entries);
-          importJsonInput.select();
-          document.execCommand('copy');
-          showBackupMessage('Copied JSON to clipboard.', false);
-        } catch (err) {
-          showBackupMessage('Select text above and copy manually.', true);
-        }
-      });
-
-      importFileInput.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          importJsonInput.value = ev.target.result || '';
-          showBackupMessage('File loaded. Click RESTORE DATA to apply.', false);
-        };
-        reader.readAsText(file);
-      });
-
-      applyImportBtn.addEventListener('click', () => {
-        try {
-          const parsed = JSON.parse(importJsonInput.value.trim());
-          const sanitized = sanitizeEntries(parsed);
-          entries = sanitized;
-          saveEntries(entries);
-          renderAll();
-          showBackupMessage(`Restored ${Object.keys(entries).length} recorded days.`, false);
-        } catch (err) {
-          showBackupMessage('Invalid JSON format.', true);
-        }
-      });
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          if (!chartModal.classList.contains('hidden')) closeChartModal();
-          if (!backupModal.classList.contains('hidden')) closeBackupModal();
-        }
       });
 
       rangeBtns.forEach((btn) => {
@@ -1207,13 +1326,61 @@
         });
       });
 
-      chartCanvas.addEventListener('mousemove', (e) => handleChartPointerMove(e.clientX, e.clientY));
+      chartCanvas.addEventListener('mousemove', (e) => handleChartPointerMove(e.clientX));
       chartCanvas.addEventListener('mouseleave', () => chartPointTooltip.classList.add('hidden'));
       chartCanvas.addEventListener('touchmove', (e) => {
-        if (e.touches && e.touches[0]) {
-          handleChartPointerMove(e.touches[0].clientX, e.touches[0].clientY);
-        }
+        if (e.touches && e.touches[0]) handleChartPointerMove(e.touches[0].clientX);
       }, { passive: true });
+
+      // Settings Modal Listeners
+      openSettingsBtn.addEventListener('click', openSettingsModal);
+      closeSettingsBtn.addEventListener('click', closeSettingsModal);
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) closeSettingsModal();
+      });
+
+      downloadJsonBtn.addEventListener('click', downloadJSONBackup);
+      copyJsonBtn.addEventListener('click', copyJSONBackup);
+
+      applyRestoreBtn.addEventListener('click', () => {
+        if (restoreJsonTextarea.value.trim()) {
+          parseAndApplyJSON(restoreJsonTextarea.value);
+        } else {
+          showSettingsFeedback('Paste JSON or choose a .json file first.', true);
+        }
+      });
+
+      restoreFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const text = ev.target && ev.target.result;
+          if (typeof text === 'string') {
+            restoreJsonTextarea.value = text;
+            parseAndApplyJSON(text);
+          }
+        };
+        reader.readAsText(file);
+        restoreFileInput.value = '';
+      });
+
+      clearAllTriggerBtn.addEventListener('click', () => {
+        clearAllTriggerBtn.classList.add('hidden');
+        clearAllConfirmRow.classList.remove('hidden');
+        clearAllConfirmRow.classList.add('grid');
+      });
+
+      cancelWipeBtn.addEventListener('click', resetWipeConfirmation);
+      confirmWipeBtn.addEventListener('click', wipeAllData);
+
+      // Global Escape & Resize Handlers
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!chartModal.classList.contains('hidden')) closeChartModal();
+          if (!settingsModal.classList.contains('hidden')) closeSettingsModal();
+        }
+      });
 
       window.addEventListener('resize', () => {
         if (!chartModal.classList.contains('hidden')) {
