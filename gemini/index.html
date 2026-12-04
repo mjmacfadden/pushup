@@ -17,7 +17,7 @@
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -59,14 +59,23 @@
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-tap-highlight-color: transparent;
       overflow-x: hidden;
-      padding-bottom: env(safe-area-inset-bottom);
     }
 
-    /* Safe-area notch support for mobile status bars */
+    /* Safe-area notch & home-bar support for mobile devices */
     .safe-header {
       padding-top: env(safe-area-inset-top);
       padding-left: env(safe-area-inset-left);
       padding-right: env(safe-area-inset-right);
+    }
+
+    .safe-bottom-nav {
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    .main-bottom-pad {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
     }
 
     /* Subtle custom scrollbar for the 52-week contribution matrix */
@@ -101,6 +110,15 @@
     }
     input[type="number"] {
       -moz-appearance: textfield;
+    }
+
+    /* Subtle nose-tap flash feedback on the VCR viewfinder */
+    @keyframes tapPulse {
+      0% { box-shadow: inset 0 0 0 4px rgba(57, 255, 20, 0.9); }
+      100% { box-shadow: inset 0 0 0 0px rgba(57, 255, 20, 0); }
+    }
+    .vcr-tap-flash {
+      animation: tapPulse 0.35s ease-out;
     }
   </style>
 </head>
@@ -153,8 +171,10 @@
     </div>
   </header>
 
-  <!-- Main Minimal Container -->
-  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col gap-6 sm:gap-8">
+  <!-- ========================================================= -->
+  <!-- VIEW 1: MAIN LOG TRACKER SCREEN                           -->
+  <!-- ========================================================= -->
+  <main id="view-log" class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 main-bottom-pad flex flex-col gap-5 sm:gap-6">
 
     <!-- Key Stats & Quick Logger Section -->
     <section class="grid grid-cols-1 md:grid-cols-12 gap-4">
@@ -291,6 +311,31 @@
 
     </section>
 
+    <!-- Minimal 3-Stat Summary Strip -->
+    <section class="grid grid-cols-3 gap-3">
+      <div class="bg-[#181818] border border-[#282828] rounded-2xl p-4 flex flex-col justify-between">
+        <span class="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-neutral-400">STREAK</span>
+        <div class="mt-1.5 flex items-baseline gap-1">
+          <span id="streak-count-display" class="font-mono text-xl sm:text-2xl font-bold text-white">0</span>
+          <span class="text-[11px] font-mono text-neutral-500">d</span>
+        </div>
+      </div>
+      <div class="bg-[#181818] border border-[#282828] rounded-2xl p-4 flex flex-col justify-between">
+        <span class="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-neutral-400">BEST DAY</span>
+        <div class="mt-1.5 flex items-baseline gap-1">
+          <span id="best-day-display" class="font-mono text-xl sm:text-2xl font-bold text-[#39FF14]">0</span>
+          <span class="text-[11px] font-mono text-neutral-500">reps</span>
+        </div>
+      </div>
+      <div class="bg-[#181818] border border-[#282828] rounded-2xl p-4 flex flex-col justify-between">
+        <span class="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-neutral-400">ACTIVE DAYS</span>
+        <div class="mt-1.5 flex items-baseline gap-1">
+          <span id="active-days-stat" class="font-mono text-xl sm:text-2xl font-bold text-white">0</span>
+          <span class="text-[11px] font-mono text-neutral-500">total</span>
+        </div>
+      </div>
+    </section>
+
     <!-- GitHub-Style 52-Week Activity Contribution Matrix -->
     <section class="bg-[#181818] border border-[#282828] rounded-2xl p-6">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -348,13 +393,227 @@
 
   </main>
 
+  <!-- ========================================================= -->
+  <!-- VIEW 2: VCR NOSE-TAP CAMCORDER SCREEN                     -->
+  <!-- ========================================================= -->
+  <section id="view-cam" class="hidden flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 main-bottom-pad flex-col gap-4">
+
+    <!-- Top Status Strip -->
+    <div class="flex items-center justify-between bg-[#181818] border border-[#282828] rounded-2xl px-4 py-3">
+      <div class="flex items-center gap-2">
+        <span id="cam-status-dot" class="w-2.5 h-2.5 rounded-full bg-neutral-500"></span>
+        <span id="cam-status-label" class="text-xs font-mono uppercase tracking-wider text-neutral-300">
+          VCR CAM // STANDBY
+        </span>
+      </div>
+      <span id="cam-target-date-pill" class="text-[11px] font-mono text-[#39FF14] bg-[#121212] px-2.5 py-1 rounded-lg border border-[#282828]">
+        TARGET: TODAY
+      </span>
+    </div>
+
+    <!-- Interactive VCR Viewfinder Canvas Container (Tapping anywhere increments reps) -->
+    <div
+      id="vcr-viewfinder-wrap"
+      class="relative w-full aspect-[3/4] sm:aspect-[4/3] max-h-[62vh] bg-[#0d0d0d] border-2 border-[#282828] rounded-2xl overflow-hidden select-none cursor-pointer shadow-2xl"
+    >
+      <!-- Hidden raw video element fed by front camera -->
+      <video id="vcr-source-video" playsinline muted autoplay class="hidden"></video>
+
+      <!-- Live Composited VCR Canvas (Burns in frame, REC dot, timestamp, scanlines, and giant rep number) -->
+      <canvas id="vcr-output-canvas" class="w-full h-full block object-cover"></canvas>
+
+      <!-- Camera Permission / Error Overlay -->
+      <div
+        id="cam-permission-overlay"
+        class="hidden absolute inset-0 bg-[#121212]/95 flex flex-col items-center justify-center p-6 text-center gap-4 z-20"
+      >
+        <div class="w-12 h-12 rounded-2xl bg-[#181818] border border-[#282828] flex items-center justify-center text-[#39FF14]">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+            <circle cx="12" cy="13" r="3" />
+          </svg>
+        </div>
+        <p id="cam-error-msg" class="text-xs sm:text-sm font-mono text-neutral-300 max-w-xs leading-relaxed">
+          Tap below to activate your front camera for nose-tap pushup counting.
+        </p>
+        <button
+          id="retry-cam-btn"
+          type="button"
+          class="px-5 py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#39FF14] text-[#121212] font-mono font-bold text-xs tracking-wider transition-all active:scale-95"
+        >
+          ENABLE CAMERA
+        </button>
+      </div>
+    </div>
+
+    <!-- Camcorder Controls Row -->
+    <div class="bg-[#181818] border border-[#282828] rounded-2xl p-4 flex items-center justify-between gap-3">
+      <!-- Reset Session Counter -->
+      <button
+        id="vcr-reset-btn"
+        type="button"
+        class="px-4 py-3 rounded-xl bg-[#282828] hover:bg-neutral-700 text-neutral-300 hover:text-white font-mono font-semibold text-xs tracking-wider transition-all active:scale-95"
+      >
+        RESET 0
+      </button>
+
+      <!-- Main Record / Stop Trigger -->
+      <button
+        id="vcr-record-btn"
+        type="button"
+        class="flex-1 py-3.5 px-5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-mono font-bold text-sm tracking-wider flex items-center justify-center gap-2.5 transition-all active:scale-95 shadow-lg shadow-red-600/20"
+      >
+        <span id="vcr-record-btn-icon" class="w-3 h-3 rounded-full bg-white inline-block"></span>
+        <span id="vcr-record-btn-text">REC</span>
+      </button>
+
+      <!-- Manual +1 Tap Fallback Button -->
+      <button
+        id="vcr-manual-tap-btn"
+        type="button"
+        title="Increment rep count"
+        class="px-4 py-3 rounded-xl bg-[#282828] hover:bg-[#39FF14] text-[#39FF14] hover:text-[#121212] font-mono font-bold text-xs tracking-wider transition-all active:scale-95"
+      >
+        +1 REP
+      </button>
+    </div>
+
+    <p class="text-center text-[11px] font-mono text-neutral-500">
+      Tap anywhere on the viewfinder with your nose during pushups to count reps.
+    </p>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- BOTTOM TWO-TAB NAVIGATION BAR (LOG / CAM)                 -->
+  <!-- ========================================================= -->
+  <nav
+    aria-label="Primary Navigation"
+    class="fixed bottom-0 inset-x-0 z-30 bg-[#121212]/95 backdrop-blur-md border-t border-[#282828] safe-bottom-nav"
+  >
+    <div class="max-w-md mx-auto px-6 h-16 grid grid-cols-2 gap-3 items-center">
+      <!-- Tab 1: LOG -->
+      <button
+        id="nav-tab-log"
+        type="button"
+        class="h-11 rounded-xl bg-[#282828] text-[#39FF14] font-mono font-bold text-xs tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+        </svg>
+        <span>LOG</span>
+      </button>
+
+      <!-- Tab 2: CAM -->
+      <button
+        id="nav-tab-cam"
+        type="button"
+        class="h-11 rounded-xl bg-transparent hover:bg-[#181818] text-neutral-400 hover:text-white font-mono font-bold text-xs tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m22 8-6 4 6 4V8Z" />
+          <rect width="14" height="12" x="2" y="6" rx="2" ry="2" />
+        </svg>
+        <span>CAM</span>
+      </button>
+    </div>
+  </nav>
+
   <!-- Floating Tooltip for Matrix Cells -->
   <div
     id="matrix-tooltip"
     class="pointer-events-none fixed z-50 hidden px-2.5 py-1.5 rounded-lg bg-[#121212] border border-[#39FF14]/50 text-xs font-mono text-white shadow-xl whitespace-nowrap"
   ></div>
 
-  <!-- Daily Line Graph Modal -->
+  <!-- ========================================================= -->
+  <!-- POST-RECORDING PREVIEW & LOG MODAL                        -->
+  <!-- ========================================================= -->
+  <div
+    id="vcr-preview-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="vcr-preview-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm"
+  >
+    <div class="w-full max-w-md bg-[#181818] border border-[#282828] rounded-2xl p-5 shadow-2xl flex flex-col gap-4">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between">
+        <h3 id="vcr-preview-title" class="font-mono font-bold text-base text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>
+          VCR CAPTURE COMPLETE
+        </h3>
+        <button
+          id="close-vcr-preview-btn"
+          type="button"
+          aria-label="Discard and close preview"
+          class="p-2 rounded-xl bg-[#282828] hover:bg-neutral-700 text-neutral-300 hover:text-white transition-colors"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Recorded Video Playback (with burned-in VCR overlay) -->
+      <div class="w-full aspect-[3/4] sm:aspect-[4/3] max-h-[46vh] bg-[#121212] border border-[#282828] rounded-xl overflow-hidden flex items-center justify-center">
+        <video
+          id="vcr-playback-video"
+          controls
+          playsinline
+          loop
+          class="w-full h-full object-contain"
+        ></video>
+      </div>
+
+      <!-- Primary Confirmation Button: Log Reps to Active Date -->
+      <button
+        id="vcr-log-reps-btn"
+        type="button"
+        class="w-full py-3.5 px-4 rounded-xl bg-[#39FF14] hover:bg-[#1DB954] text-[#121212] font-mono font-extrabold text-sm tracking-wide transition-all active:scale-95 neon-glow"
+      >
+        LOG +0 REPS TO TODAY
+      </button>
+
+      <!-- Secondary Actions: Native Web Share & Direct Download -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <button
+          id="vcr-share-btn"
+          type="button"
+          class="py-3 px-3 rounded-xl bg-[#282828] hover:bg-neutral-700 text-white font-mono font-bold text-xs tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95"
+        >
+          <svg class="w-4 h-4 text-[#39FF14]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+            <polyline points="16 6 12 2 8 6" />
+            <line x1="12" x2="12" y1="2" y2="15" />
+          </svg>
+          <span>SHARE VIDEO</span>
+        </button>
+
+        <button
+          id="vcr-download-btn"
+          type="button"
+          class="py-3 px-3 rounded-xl bg-[#282828] hover:bg-neutral-700 text-white font-mono font-bold text-xs tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95"
+        >
+          <svg class="w-4 h-4 text-[#39FF14]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" x2="12" y1="15" y2="3" />
+          </svg>
+          <span>SAVE FILE</span>
+        </button>
+      </div>
+
+      <!-- Inline Feedback Status -->
+      <p id="vcr-preview-feedback" class="hidden text-center text-xs font-mono text-[#39FF14]"></p>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- DAILY LINE GRAPH MODAL                                    -->
+  <!-- ========================================================= -->
   <div
     id="chart-modal"
     role="dialog"
@@ -419,7 +678,9 @@
     </div>
   </div>
 
-  <!-- Settings Modal (Export / Import / Clear All Data) -->
+  <!-- ========================================================= -->
+  <!-- SETTINGS MODAL (EXPORT / RESTORE / CLEAR ALL)             -->
+  <!-- ========================================================= -->
   <div
     id="settings-modal"
     role="dialog"
@@ -480,7 +741,7 @@
         <textarea
           id="restore-json-textarea"
           rows="2"
-          placeholder='Paste JSON backup here e.g. {"2026-12-02": 50}'
+          placeholder='Paste JSON backup here e.g. {"2026-12-04": 50}'
           class="w-full bg-[#121212] border border-[#282828] focus:border-[#39FF14] rounded-xl p-3 text-xs font-mono text-white placeholder-neutral-500 focus:outline-none resize-none"
         ></textarea>
         <button
@@ -529,8 +790,8 @@
 
   <script>
     /**
-     * REP//LOG — Minimal Single-File Pushup Tracker PWA
-     * Optimized for standalone PWA usage & Google Sites sandboxed iframes.
+     * REP//LOG — Minimal Single-File Pushup Tracker PWA + VCR Nose-Tap Camcorder
+     * Optimized for standalone mobile PWA & Google Sites sandboxed iframes.
      */
     (function () {
       'use strict';
@@ -569,9 +830,7 @@
             if (isPersistent) {
               try {
                 window.localStorage.setItem(key, val);
-              } catch (e) {
-                // Keep in memory fallback if quota exceeded
-              }
+              } catch (e) {}
             }
           },
           removeItem(key) {
@@ -595,7 +854,6 @@
           canvas.height = size;
           const ctx = canvas.getContext('2d');
 
-          // Rounded dark grey background
           const r = size * 0.22;
           ctx.fillStyle = '#121212';
           ctx.beginPath();
@@ -611,18 +869,20 @@
           ctx.closePath();
           ctx.fill();
 
-          // Subtle border
           ctx.strokeStyle = '#282828';
           ctx.lineWidth = Math.max(2, size * 0.02);
           ctx.stroke();
 
-          // Neon green inner emblem
           const pad = size * 0.28;
           const innerSize = size - pad * 2;
           const ir = size * 0.1;
           ctx.fillStyle = '#39FF14';
           ctx.beginPath();
-          ctx.roundRect ? ctx.roundRect(pad, pad, innerSize, innerSize, ir) : ctx.fillRect(pad, pad, innerSize, innerSize);
+          if (ctx.roundRect) {
+            ctx.roundRect(pad, pad, innerSize, innerSize, ir);
+          } else {
+            ctx.rect(pad, pad, innerSize, innerSize);
+          }
           ctx.fill();
 
           return canvas.toDataURL('image/png');
@@ -646,7 +906,7 @@
           const manifest = {
             name: 'REP//LOG Pushup Tracker',
             short_name: 'REP//LOG',
-            description: 'Minimal neon pushup tracker with activity heatmap',
+            description: 'Minimal neon pushup tracker with activity heatmap & VCR nose-tap cam',
             start_url: window.location.href,
             display: 'standalone',
             background_color: '#121212',
@@ -666,7 +926,7 @@
           const isTopLevel = window.self === window.top;
           if (isTopLevel && 'serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
             const swCode = `
-              const CACHE_NAME = 'replog-v2';
+              const CACHE_NAME = 'replog-v3';
               self.addEventListener('install', () => self.skipWaiting());
               self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
               self.addEventListener('fetch', (e) => {
@@ -718,6 +978,13 @@
         return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
       }
 
+      function getShortDateBadge(isoStr) {
+        if (isoStr === todayISO) return 'TODAY';
+        if (isoStr === yesterdayISO) return 'YESTERDAY';
+        if (isoStr === tomorrowISO) return 'TOMORROW';
+        return formatDisplayDate(isoStr).toUpperCase();
+      }
+
       function loadEntries() {
         try {
           const raw = SafeStorage.getItem(STORAGE_KEY);
@@ -745,7 +1012,13 @@
       let chartRangeDays = 30;
       let chartPointsCache = [];
 
-      // Counter Card DOM
+      // Views & Bottom Tabs
+      const viewLog = document.getElementById('view-log');
+      const viewCam = document.getElementById('view-cam');
+      const navTabLog = document.getElementById('nav-tab-log');
+      const navTabCam = document.getElementById('nav-tab-cam');
+
+      // Counter Card & Stats DOM
       const prevDayBtn = document.getElementById('prev-day-btn');
       const nextDayBtn = document.getElementById('next-day-btn');
       const jumpTodayBtn = document.getElementById('jump-today-btn');
@@ -754,6 +1027,9 @@
       const dayCountDisplay = document.getElementById('day-count-display');
       const totalCountDisplay = document.getElementById('total-count-display');
       const activeDaysCountEl = document.getElementById('active-days-count');
+      const streakCountDisplay = document.getElementById('streak-count-display');
+      const bestDayDisplay = document.getElementById('best-day-display');
+      const activeDaysStat = document.getElementById('active-days-stat');
 
       // Quick Log DOM
       const customLogForm = document.getElementById('custom-log-form');
@@ -796,18 +1072,43 @@
       const cancelWipeBtn = document.getElementById('cancel-wipe-btn');
       const settingsFeedback = document.getElementById('settings-feedback');
 
+      // VCR Camcorder DOM
+      const vcrViewfinderWrap = document.getElementById('vcr-viewfinder-wrap');
+      const vcrSourceVideo = document.getElementById('vcr-source-video');
+      const vcrOutputCanvas = document.getElementById('vcr-output-canvas');
+      const camPermissionOverlay = document.getElementById('cam-permission-overlay');
+      const camErrorMsg = document.getElementById('cam-error-msg');
+      const retryCamBtn = document.getElementById('retry-cam-btn');
+      const camStatusDot = document.getElementById('cam-status-dot');
+      const camStatusLabel = document.getElementById('cam-status-label');
+      const camTargetDatePill = document.getElementById('cam-target-date-pill');
+      const vcrResetBtn = document.getElementById('vcr-reset-btn');
+      const vcrRecordBtn = document.getElementById('vcr-record-btn');
+      const vcrRecordBtnIcon = document.getElementById('vcr-record-btn-icon');
+      const vcrRecordBtnText = document.getElementById('vcr-record-btn-text');
+      const vcrManualTapBtn = document.getElementById('vcr-manual-tap-btn');
+
+      // VCR Preview Modal DOM
+      const vcrPreviewModal = document.getElementById('vcr-preview-modal');
+      const closeVcrPreviewBtn = document.getElementById('close-vcr-preview-btn');
+      const vcrPlaybackVideo = document.getElementById('vcr-playback-video');
+      const vcrLogRepsBtn = document.getElementById('vcr-log-reps-btn');
+      const vcrShareBtn = document.getElementById('vcr-share-btn');
+      const vcrDownloadBtn = document.getElementById('vcr-download-btn');
+      const vcrPreviewFeedback = document.getElementById('vcr-preview-feedback');
+
       if (storageModeBadge && !SafeStorage.isPersistent) {
         storageModeBadge.textContent = 'Session mode (use Settings to backup)';
       }
 
       // ==========================================
-      // 5. CORE ACTIONS & UI UPDATES
+      // 5. CORE LOG ACTIONS & STATS
       // ==========================================
-      function addPushups(amount) {
+      function addPushups(amount, targetISO = selectedDate) {
         const val = parseInt(amount, 10);
         if (isNaN(val) || val <= 0) return;
-        const current = entries[selectedDate] || 0;
-        entries[selectedDate] = current + val;
+        const current = entries[targetISO] || 0;
+        entries[targetISO] = current + val;
         saveEntries(entries);
         renderAll();
       }
@@ -825,7 +1126,6 @@
         renderAll();
       }
 
-      // Strictly clears ONLY the currently active/selected day
       function clearSelectedDay() {
         if (!entries[selectedDate]) return;
         delete entries[selectedDate];
@@ -841,40 +1141,54 @@
         renderMatrix();
       }
 
+      function calculateCurrentStreak() {
+        let streak = 0;
+        let checkISO = todayISO;
+        if (!entries[checkISO] || entries[checkISO] <= 0) {
+          checkISO = yesterdayISO;
+        }
+        while (entries[checkISO] && entries[checkISO] > 0) {
+          streak++;
+          checkISO = shiftISODate(checkISO, -1);
+        }
+        return streak;
+      }
+
       function renderStats() {
         const count = entries[selectedDate] || 0;
         dayCountDisplay.textContent = count.toLocaleString();
 
-        // Update active date label & Jump to Today button
+        const badgeLabel = getShortDateBadge(selectedDate);
+        selectedDateLabel.textContent = badgeLabel;
+        camTargetDatePill.textContent = `TARGET: ${badgeLabel}`;
+
         if (selectedDate === todayISO) {
-          selectedDateLabel.textContent = 'TODAY';
           selectedDateLabel.classList.add('text-[#39FF14]');
           selectedDateLabel.classList.remove('text-white');
           jumpTodayBtn.classList.add('hidden');
         } else {
-          if (selectedDate === yesterdayISO) {
-            selectedDateLabel.textContent = 'YESTERDAY';
-          } else if (selectedDate === tomorrowISO) {
-            selectedDateLabel.textContent = 'TOMORROW';
-          } else {
-            selectedDateLabel.textContent = formatDisplayDate(selectedDate).toUpperCase();
-          }
           selectedDateLabel.classList.remove('text-[#39FF14]');
           selectedDateLabel.classList.add('text-white');
           jumpTodayBtn.classList.remove('hidden');
         }
 
-        // Calculate All-Time Total & Active Days
         let total = 0;
         let activeDays = 0;
+        let bestDay = 0;
         for (const key in entries) {
-          if (entries[key] > 0) {
-            total += entries[key];
+          const val = entries[key] || 0;
+          if (val > 0) {
+            total += val;
             activeDays++;
+            if (val > bestDay) bestDay = val;
           }
         }
+
         totalCountDisplay.textContent = total.toLocaleString();
         activeDaysCountEl.textContent = `${activeDays} active ${activeDays === 1 ? 'day' : 'days'}`;
+        activeDaysStat.textContent = activeDays.toLocaleString();
+        bestDayDisplay.textContent = bestDay.toLocaleString();
+        streakCountDisplay.textContent = calculateCurrentStreak().toLocaleString();
       }
 
       // ==========================================
@@ -1258,7 +1572,571 @@
       }
 
       // ==========================================
-      // 9. EVENT LISTENERS & INITIALIZATION
+      // 9. VCR NOSE-TAP CAMCORDER & HUD COMPOSITOR
+      // ==========================================
+      let activeTab = 'log';
+      let mediaStream = null;
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let recordedVideoBlob = null;
+      let recordedVideoUrl = null;
+      let recordedMimeType = 'video/webm';
+      let vcrAnimFrameId = null;
+
+      let vcrRepCount = 0;
+      let isRecording = false;
+      let recordingStartTime = 0;
+      let lastNoseTapTime = 0;
+      let hasLoggedCurrentCapture = false;
+      let hasMicAudio = false;
+      const NOSE_TAP_COOLDOWN_MS = 420;
+
+      // Web Audio mixer: routes Mic + Retro Beep into MediaRecorder without speaker feedback
+      let audioCtx = null;
+      let audioDest = null;
+      let micSourceNode = null;
+
+      function ensureAudioGraph() {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return null;
+          if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+            audioDest = audioCtx.createMediaStreamDestination();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function connectMicToAudioGraph(stream) {
+        disconnectMicFromAudioGraph();
+        if (!stream || stream.getAudioTracks().length === 0) {
+          hasMicAudio = false;
+          return;
+        }
+        const ctx = ensureAudioGraph();
+        if (!ctx || !audioDest) {
+          hasMicAudio = false;
+          return;
+        }
+        try {
+          micSourceNode = ctx.createMediaStreamSource(stream);
+          micSourceNode.connect(audioDest);
+          hasMicAudio = true;
+        } catch (e) {
+          hasMicAudio = false;
+        }
+      }
+
+      function disconnectMicFromAudioGraph() {
+        if (micSourceNode) {
+          try {
+            micSourceNode.disconnect();
+          } catch (e) {}
+          micSourceNode = null;
+        }
+        hasMicAudio = false;
+      }
+
+      function playRetroBeep() {
+        try {
+          const ctx = ensureAudioGraph();
+          if (!ctx) return;
+
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.06);
+
+          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.07);
+
+          osc.connect(gain);
+          // Route to live speakers AND into the recorded video audio stream
+          gain.connect(ctx.destination);
+          if (audioDest) {
+            gain.connect(audioDest);
+          }
+          osc.start();
+          osc.stop(ctx.currentTime + 0.075);
+        } catch (e) {}
+      }
+
+      function incrementVcrRep() {
+        const now = performance.now();
+        if (now - lastNoseTapTime < NOSE_TAP_COOLDOWN_MS) return;
+        lastNoseTapTime = now;
+
+        vcrRepCount++;
+        playRetroBeep();
+
+        try {
+          if (navigator.vibrate) navigator.vibrate(45);
+        } catch (e) {}
+
+        // Trigger visual neon flash on viewfinder
+        vcrViewfinderWrap.classList.remove('vcr-tap-flash');
+        void vcrViewfinderWrap.offsetWidth;
+        vcrViewfinderWrap.classList.add('vcr-tap-flash');
+      }
+
+      function formatElapsedTimer(ms) {
+        const totalSec = Math.floor(ms / 1000);
+        const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+        const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+        const secs = String(totalSec % 60).padStart(2, '0');
+        return `${hrs}:${mins}:${secs}`;
+      }
+
+      function formatVcrDateStamp() {
+        const d = new Date();
+        const mon = d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
+        const day = String(d.getDate()).padStart(2, '0');
+        const yr = d.getFullYear();
+        const time = d.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        return `${mon} ${day} ${yr}  ${time}`;
+      }
+
+      // Renders mirrored front camera + burned-in VCR camcorder HUD onto canvas
+      function drawVcrFrame() {
+        if (activeTab !== 'cam') return;
+
+        const w = vcrOutputCanvas.width;
+        const h = vcrOutputCanvas.height;
+        const ctx = vcrOutputCanvas.getContext('2d');
+
+        ctx.fillStyle = '#0d0d0d';
+        ctx.fillRect(0, 0, w, h);
+
+        // 1. Draw Mirrored Front Camera Video (Cover-Fit)
+        if (vcrSourceVideo.readyState >= 2 && vcrSourceVideo.videoWidth > 0) {
+          const vw = vcrSourceVideo.videoWidth;
+          const vh = vcrSourceVideo.videoHeight;
+          const scale = Math.max(w / vw, h / vh);
+          const drawW = vw * scale;
+          const drawH = vh * scale;
+          const offsetX = (w - drawW) / 2;
+          const offsetY = (h - drawH) / 2;
+
+          ctx.save();
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(vcrSourceVideo, offsetX, offsetY, drawW, drawH);
+          ctx.restore();
+        } else {
+          // Fallback retro static grid if camera is warming up
+          ctx.fillStyle = '#141414';
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // 2. Subtle Retro Scanlines & Vignette
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+        for (let y = 0; y < h; y += 4) {
+          ctx.fillRect(0, y, w, 1.5);
+        }
+
+        // 3. White Camcorder Corner Framing Brackets
+        const pad = Math.round(Math.min(w, h) * 0.055);
+        const bracketLen = Math.round(Math.min(w, h) * 0.085);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.lineWidth = Math.max(3, Math.round(w * 0.005));
+        ctx.lineCap = 'square';
+
+        ctx.beginPath();
+        // Top-Left
+        ctx.moveTo(pad, pad + bracketLen);
+        ctx.lineTo(pad, pad);
+        ctx.lineTo(pad + bracketLen, pad);
+        // Top-Right
+        ctx.moveTo(w - pad - bracketLen, pad);
+        ctx.lineTo(w - pad, pad);
+        ctx.lineTo(w - pad, pad + bracketLen);
+        // Bottom-Left
+        ctx.moveTo(pad, h - pad - bracketLen);
+        ctx.lineTo(pad, h - pad);
+        ctx.lineTo(pad + bracketLen, h - pad);
+        // Bottom-Right
+        ctx.moveTo(w - pad - bracketLen, h - pad);
+        ctx.lineTo(w - pad, h - pad);
+        ctx.lineTo(w - pad, h - pad - bracketLen);
+        ctx.stroke();
+
+        // 4. Top-Left REC Indicator & Top-Right SP / Tape Counter
+        const hudFontSize = Math.max(15, Math.round(w * 0.03));
+        ctx.font = `700 ${hudFontSize}px "JetBrains Mono", monospace`;
+        ctx.textBaseline = 'middle';
+
+        const topHudY = pad + Math.round(hudFontSize * 1.1);
+        const leftHudX = pad + Math.round(hudFontSize * 0.9);
+        const rightHudX = w - pad - Math.round(hudFontSize * 0.9);
+
+        if (isRecording) {
+          // Blinking Red REC Dot
+          const blink = Math.floor(performance.now() / 500) % 2 === 0;
+          if (blink) {
+            ctx.fillStyle = '#FF2A2A';
+            ctx.beginPath();
+            ctx.arc(leftHudX + 8, topHudY, 7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#FFFFFF';
+          ctx.textAlign = 'left';
+          ctx.fillText('REC', leftHudX + 24, topHudY);
+
+          // Elapsed Recording Timer on Top-Right
+          const elapsed = formatElapsedTimer(performance.now() - recordingStartTime);
+          ctx.textAlign = 'right';
+          ctx.fillText(`SP  ${elapsed}`, rightHudX, topHudY);
+        } else {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+          ctx.textAlign = 'left';
+          ctx.fillText('STBY', leftHudX, topHudY);
+
+          ctx.textAlign = 'right';
+          ctx.fillText('SP  00:00:00', rightHudX, topHudY);
+        }
+
+        // 5. Giant Semi-Transparent Center Rep Counter Overlay
+        const repFontSize = Math.round(Math.min(w, h) * 0.34);
+        ctx.save();
+        ctx.font = `800 ${repFontSize}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Crisp dark outline for readability against bright ceilings/lights
+        ctx.lineWidth = Math.max(6, Math.round(repFontSize * 0.045));
+        ctx.strokeStyle = 'rgba(18, 18, 18, 0.55)';
+        ctx.strokeText(String(vcrRepCount), w / 2, h * 0.5);
+
+        ctx.fillStyle = 'rgba(57, 255, 20, 0.52)';
+        ctx.fillText(String(vcrRepCount), w / 2, h * 0.5);
+
+        // Subtle "REPS" sub-label beneath the large number
+        const subFontSize = Math.max(14, Math.round(w * 0.028));
+        ctx.font = `700 ${subFontSize}px "JetBrains Mono", monospace`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+        ctx.fillText('REPS', w / 2, h * 0.5 + repFontSize * 0.52);
+        ctx.restore();
+
+        // 6. Bottom VHS Timestamp & Brand Stamp + Mic Status
+        const bottomHudY = h - pad - Math.round(hudFontSize * 0.9);
+        ctx.font = `700 ${Math.max(12, Math.round(hudFontSize * 0.82))}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+        const brandLabel = 'REP//LOG VHS  ';
+        ctx.fillText(brandLabel, leftHudX, bottomHudY);
+
+        const brandWidth = ctx.measureText(brandLabel).width;
+        ctx.fillStyle = hasMicAudio ? '#39FF14' : 'rgba(255, 255, 255, 0.45)';
+        ctx.fillText(hasMicAudio ? 'MIC ON' : 'NO MIC', leftHudX + brandWidth, bottomHudY);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+        ctx.textAlign = 'right';
+        ctx.fillText(formatVcrDateStamp(), rightHudX, bottomHudY);
+
+        vcrAnimFrameId = requestAnimationFrame(drawVcrFrame);
+      }
+
+      async function startCameraStream() {
+        camPermissionOverlay.classList.add('hidden');
+        camStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse';
+        camStatusLabel.textContent = 'VCR CAM // INITIALIZING...';
+
+        // Size internal recording canvas resolution (720x960 portrait-friendly)
+        vcrOutputCanvas.width = 720;
+        vcrOutputCanvas.height = 960;
+
+        if (vcrAnimFrameId) cancelAnimationFrame(vcrAnimFrameId);
+        drawVcrFrame();
+
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Camera API unavailable in this browser or iframe.');
+          }
+
+          const videoConstraints = {
+            facingMode: 'user',
+            width: { ideal: 720 },
+            height: { ideal: 960 }
+          };
+
+          try {
+            mediaStream = await navigator.mediaDevices.getUserMedia({
+              video: videoConstraints,
+              audio: {
+                echoCancellation: true,
+                noiseSuppression: true
+              }
+            });
+          } catch (avErr) {
+            // Fallback to video-only if microphone permission is denied or unavailable
+            mediaStream = await navigator.mediaDevices.getUserMedia({
+              video: videoConstraints,
+              audio: false
+            });
+          }
+
+          connectMicToAudioGraph(mediaStream);
+
+          vcrSourceVideo.srcObject = mediaStream;
+          await vcrSourceVideo.play();
+
+          camStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-[#39FF14]';
+          camStatusLabel.textContent = hasMicAudio ? 'VCR CAM // READY + MIC' : 'VCR CAM // READY (NO MIC)';
+        } catch (err) {
+          camStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500';
+          camStatusLabel.textContent = 'VCR CAM // NO SIGNAL';
+          camErrorMsg.textContent =
+            'Front camera access was blocked or unavailable. If embedded in Google Sites, open the app directly in Safari or Chrome.';
+          camPermissionOverlay.classList.remove('hidden');
+        }
+      }
+
+      function stopCameraStream() {
+        if (isRecording) {
+          stopVcrRecording(false);
+        }
+        if (vcrAnimFrameId) {
+          cancelAnimationFrame(vcrAnimFrameId);
+          vcrAnimFrameId = null;
+        }
+        disconnectMicFromAudioGraph();
+        if (mediaStream) {
+          mediaStream.getTracks().forEach((track) => track.stop());
+          mediaStream = null;
+        }
+        vcrSourceVideo.srcObject = null;
+        camStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-neutral-500';
+        camStatusLabel.textContent = 'VCR CAM // STANDBY';
+      }
+
+      function getSupportedRecorderMimeType() {
+        const candidates = [
+          'video/mp4;codecs=avc1,mp4a.40.2',
+          'video/mp4',
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm'
+        ];
+        if (typeof MediaRecorder === 'undefined') return '';
+        for (const type of candidates) {
+          if (MediaRecorder.isTypeSupported(type)) return type;
+        }
+        return '';
+      }
+
+      function startVcrRecording() {
+        if (isRecording) return;
+
+        if (!vcrOutputCanvas.captureStream || typeof MediaRecorder === 'undefined') {
+          camErrorMsg.textContent = 'Video recording is not supported in this browser.';
+          camPermissionOverlay.classList.remove('hidden');
+          return;
+        }
+
+        // Immediately unlock AudioContext on user tap gesture
+        ensureAudioGraph();
+        if (mediaStream && !micSourceNode && mediaStream.getAudioTracks().length > 0) {
+          connectMicToAudioGraph(mediaStream);
+        }
+
+        recordedChunks = [];
+        hasLoggedCurrentCapture = false;
+
+        // Combine canvas video tracks + mixed Web Audio destination tracks
+        const canvasStream = vcrOutputCanvas.captureStream(30);
+        const combinedTracks = [...canvasStream.getVideoTracks()];
+        if (audioDest && audioDest.stream) {
+          combinedTracks.push(...audioDest.stream.getAudioTracks());
+        }
+        const combinedStream = new MediaStream(combinedTracks);
+
+        const mimeType = getSupportedRecorderMimeType();
+        recordedMimeType = mimeType || 'video/webm';
+
+        try {
+          mediaRecorder = mimeType
+            ? new MediaRecorder(combinedStream, { mimeType })
+            : new MediaRecorder(combinedStream);
+        } catch (e) {
+          mediaRecorder = new MediaRecorder(combinedStream);
+        }
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) {
+            recordedChunks.push(e.data);
+          }
+        };
+
+        mediaRecorder.onstop = () => {
+          if (recordedChunks.length === 0) return;
+          const finalType = mediaRecorder.mimeType || recordedMimeType || 'video/webm';
+          recordedMimeType = finalType;
+          recordedVideoBlob = new Blob(recordedChunks, { type: finalType });
+          if (recordedVideoUrl) URL.revokeObjectURL(recordedVideoUrl);
+          recordedVideoUrl = URL.createObjectURL(recordedVideoBlob);
+          openVcrPreviewModal();
+        };
+
+        mediaRecorder.start(200);
+        isRecording = true;
+        recordingStartTime = performance.now();
+
+        // Update UI to Recording State
+        camStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 animate-ping';
+        camStatusLabel.textContent = 'VCR CAM // RECORDING';
+        vcrRecordBtn.classList.remove('bg-red-600', 'hover:bg-red-500');
+        vcrRecordBtn.classList.add('bg-neutral-800', 'border', 'border-red-500');
+        vcrRecordBtnIcon.className = 'w-3 h-3 rounded-sm bg-red-500 inline-block';
+        vcrRecordBtnText.textContent = 'STOP REC';
+      }
+
+      function stopVcrRecording(showPreview = true) {
+        if (!isRecording) return;
+        isRecording = false;
+
+        camStatusDot.className = mediaStream
+          ? 'w-2.5 h-2.5 rounded-full bg-[#39FF14]'
+          : 'w-2.5 h-2.5 rounded-full bg-neutral-500';
+        camStatusLabel.textContent = mediaStream
+          ? (hasMicAudio ? 'VCR CAM // READY + MIC' : 'VCR CAM // READY (NO MIC)')
+          : 'VCR CAM // STANDBY';
+
+        vcrRecordBtn.classList.add('bg-red-600', 'hover:bg-red-500');
+        vcrRecordBtn.classList.remove('bg-neutral-800', 'border', 'border-red-500');
+        vcrRecordBtnIcon.className = 'w-3 h-3 rounded-full bg-white inline-block';
+        vcrRecordBtnText.textContent = 'REC';
+
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          if (!showPreview) recordedChunks = [];
+          mediaRecorder.stop();
+        }
+      }
+
+      function openVcrPreviewModal() {
+        vcrPreviewFeedback.classList.add('hidden');
+        vcrPlaybackVideo.muted = false;
+        vcrPlaybackVideo.volume = 1.0;
+        vcrPlaybackVideo.src = recordedVideoUrl;
+        vcrPlaybackVideo.play().catch(() => {});
+
+        const dateBadge = getShortDateBadge(selectedDate);
+        if (vcrRepCount > 0) {
+          vcrLogRepsBtn.disabled = false;
+          vcrLogRepsBtn.textContent = `LOG +${vcrRepCount} REP${vcrRepCount === 1 ? '' : 'S'} TO ${dateBadge}`;
+          vcrLogRepsBtn.className =
+            'w-full py-3.5 px-4 rounded-xl bg-[#39FF14] hover:bg-[#1DB954] text-[#121212] font-mono font-extrabold text-sm tracking-wide transition-all active:scale-95 neon-glow';
+        } else {
+          vcrLogRepsBtn.disabled = true;
+          vcrLogRepsBtn.textContent = '0 REPS RECORDED';
+          vcrLogRepsBtn.className =
+            'w-full py-3.5 px-4 rounded-xl bg-[#282828] text-neutral-500 font-mono font-bold text-sm tracking-wide cursor-not-allowed';
+        }
+
+        vcrPreviewModal.classList.remove('hidden');
+        vcrPreviewModal.classList.add('flex');
+      }
+
+      function closeVcrPreviewModal() {
+        vcrPlaybackVideo.pause();
+        vcrPlaybackVideo.removeAttribute('src');
+        vcrPlaybackVideo.load();
+        vcrPreviewModal.classList.add('hidden');
+        vcrPreviewModal.classList.remove('flex');
+      }
+
+      function showVcrPreviewFeedback(msg, isError = false) {
+        vcrPreviewFeedback.textContent = msg;
+        vcrPreviewFeedback.classList.remove('hidden', 'text-[#39FF14]', 'text-red-400');
+        vcrPreviewFeedback.classList.add(isError ? 'text-red-400' : 'text-[#39FF14]');
+      }
+
+      function getVideoFileExtension() {
+        return recordedMimeType.includes('mp4') ? 'mp4' : 'webm';
+      }
+
+      async function shareVcrVideo() {
+        if (!recordedVideoBlob) return;
+        const ext = getVideoFileExtension();
+        const fileName = `replog-vcr-${selectedDate}.${ext}`;
+        const file = new File([recordedVideoBlob], fileName, { type: recordedMimeType });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: 'REP//LOG Pushup Session',
+              text: `Logged ${vcrRepCount} pushups on REP//LOG`
+            });
+            showVcrPreviewFeedback('Shared via native share sheet.');
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+
+        // Fallback to direct download if Web Share file sharing isn't supported
+        downloadVcrVideo();
+        showVcrPreviewFeedback('Native share unavailable here — saved file instead.');
+      }
+
+      function downloadVcrVideo() {
+        if (!recordedVideoUrl) return;
+        const ext = getVideoFileExtension();
+        const a = document.createElement('a');
+        a.href = recordedVideoUrl;
+        a.download = `replog-vcr-${selectedDate}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showVcrPreviewFeedback('Video saved to downloads.');
+      }
+
+      // ==========================================
+      // 10. BOTTOM TAB SWITCHING (LOG / CAM)
+      // ==========================================
+      function switchTab(tabName) {
+        if (activeTab === tabName) return;
+        activeTab = tabName;
+
+        if (tabName === 'log') {
+          stopCameraStream();
+          viewCam.classList.add('hidden');
+          viewCam.classList.remove('flex');
+          viewLog.classList.remove('hidden');
+          viewLog.classList.add('flex');
+
+          navTabLog.className =
+            'h-11 rounded-xl bg-[#282828] text-[#39FF14] font-mono font-bold text-xs tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95';
+          navTabCam.className =
+            'h-11 rounded-xl bg-transparent hover:bg-[#181818] text-neutral-400 hover:text-white font-mono font-bold text-xs tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95';
+
+          requestAnimationFrame(() => {
+            matrixScrollContainer.scrollLeft = matrixScrollContainer.scrollWidth;
+          });
+        } else {
+          viewLog.classList.add('hidden');
+          viewLog.classList.remove('flex');
+          viewCam.classList.remove('hidden');
+          viewCam.classList.add('flex');
+
+          navTabCam.className =
+            'h-11 rounded-xl bg-[#282828] text-[#39FF14] font-mono font-bold text-xs tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95';
+          navTabLog.className =
+            'h-11 rounded-xl bg-transparent hover:bg-[#181818] text-neutral-400 hover:text-white font-mono font-bold text-xs tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95';
+
+          startCameraStream();
+        }
+      }
+
+      // ==========================================
+      // 11. EVENT LISTENERS & INITIALIZATION
       // ==========================================
       function renderAll() {
         renderStats();
@@ -1267,6 +2145,10 @@
           renderLineChart();
         }
       }
+
+      // Bottom Tab Listeners
+      navTabLog.addEventListener('click', () => switchTab('log'));
+      navTabCam.addEventListener('click', () => switchTab('cam'));
 
       // Day Navigation Chevrons & Date Picker
       datePicker.value = todayISO;
@@ -1302,8 +2184,54 @@
         }
       });
 
-      // Clear Selected Day Only
       resetDayBtn.addEventListener('click', clearSelectedDay);
+
+      // VCR Camcorder Listeners
+      vcrViewfinderWrap.addEventListener('pointerdown', (e) => {
+        if (!camPermissionOverlay.classList.contains('hidden')) return;
+        e.preventDefault();
+        incrementVcrRep();
+      });
+
+      vcrManualTapBtn.addEventListener('click', () => {
+        incrementVcrRep();
+      });
+
+      vcrResetBtn.addEventListener('click', () => {
+        vcrRepCount = 0;
+      });
+
+      vcrRecordBtn.addEventListener('click', () => {
+        if (isRecording) {
+          stopVcrRecording(true);
+        } else {
+          startVcrRecording();
+        }
+      });
+
+      retryCamBtn.addEventListener('click', () => {
+        startCameraStream();
+      });
+
+      // VCR Post-Recording Preview Modal Listeners
+      vcrLogRepsBtn.addEventListener('click', () => {
+        if (hasLoggedCurrentCapture || vcrRepCount <= 0) return;
+        addPushups(vcrRepCount, selectedDate);
+        hasLoggedCurrentCapture = true;
+        vcrLogRepsBtn.disabled = true;
+        vcrLogRepsBtn.textContent = `LOGGED +${vcrRepCount} REPS ✓`;
+        vcrLogRepsBtn.className =
+          'w-full py-3.5 px-4 rounded-xl bg-[#1E7E34] text-white font-mono font-bold text-sm tracking-wide cursor-default';
+        showVcrPreviewFeedback(`Added ${vcrRepCount} reps to ${getShortDateBadge(selectedDate)}.`);
+        vcrRepCount = 0;
+      });
+
+      vcrShareBtn.addEventListener('click', shareVcrVideo);
+      vcrDownloadBtn.addEventListener('click', downloadVcrVideo);
+      closeVcrPreviewBtn.addEventListener('click', closeVcrPreviewModal);
+      vcrPreviewModal.addEventListener('click', (e) => {
+        if (e.target === vcrPreviewModal) closeVcrPreviewModal();
+      });
 
       // Chart Modal Listeners
       openChartBtn.addEventListener('click', openChartModal);
@@ -1379,6 +2307,7 @@
         if (e.key === 'Escape') {
           if (!chartModal.classList.contains('hidden')) closeChartModal();
           if (!settingsModal.classList.contains('hidden')) closeSettingsModal();
+          if (!vcrPreviewModal.classList.contains('hidden')) closeVcrPreviewModal();
         }
       });
 
