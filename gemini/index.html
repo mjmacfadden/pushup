@@ -222,7 +222,7 @@
             type="button"
             aria-label="Next day"
             title="Next day"
-            class="p-2 rounded-xl bg-[#282828] hover:bg-[#39FF14] text-neutral-300 hover:text-[#121212] transition-all duration-150 active:scale-95 focus:outline-none"
+            class="p-2 rounded-xl bg-[#282828] hover:bg-[#39FF14] text-neutral-300 hover:text-[#121212] disabled:opacity-30 disabled:pointer-events-none transition-all duration-150 active:scale-95 focus:outline-none"
           >
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="m9 18 6-6-6-6" />
@@ -367,16 +367,8 @@
           <div id="matrix-months" class="flex text-[11px] font-mono text-neutral-500 mb-1.5 pl-7"></div>
 
           <div class="flex gap-2">
-            <!-- Day of Week Labels -->
-            <div class="grid grid-rows-7 gap-[3px] text-[10px] font-mono text-neutral-500 pr-1 select-none items-center">
-              <span class="h-3 leading-3"></span>
-              <span class="h-3 leading-3">Mon</span>
-              <span class="h-3 leading-3"></span>
-              <span class="h-3 leading-3">Wed</span>
-              <span class="h-3 leading-3"></span>
-              <span class="h-3 leading-3">Fri</span>
-              <span class="h-3 leading-3"></span>
-            </div>
+            <!-- Day of Week Labels (Dynamic Reverse-Chronological Rows) -->
+            <div id="matrix-day-labels" class="grid grid-rows-7 gap-[3px] text-[10px] font-mono text-neutral-500 pr-1 select-none items-center"></div>
 
             <!-- 53 Columns x 7 Rows Contribution Grid -->
             <div id="contribution-grid" class="grid grid-flow-col grid-rows-7 gap-[3px]"></div>
@@ -1039,6 +1031,7 @@
       // Matrix DOM
       const contributionGrid = document.getElementById('contribution-grid');
       const matrixMonths = document.getElementById('matrix-months');
+      const matrixDayLabels = document.getElementById('matrix-day-labels');
       const matrixScrollContainer = document.getElementById('matrix-scroll-container');
       const matrixTooltip = document.getElementById('matrix-tooltip');
       const matrixHoverStatus = document.getElementById('matrix-hover-status');
@@ -1103,6 +1096,7 @@
       // 5. CORE LOG ACTIONS & STATS
       // ==========================================
       function addPushups(amount, targetISO = selectedDate) {
+        if (targetISO > todayISO) return;
         const val = parseInt(amount, 10);
         if (isNaN(val) || val <= 0) return;
         const current = entries[targetISO] || 0;
@@ -1112,6 +1106,7 @@
       }
 
       function decrementPushups(amount) {
+        if (selectedDate > todayISO) return;
         const current = entries[selectedDate] || 0;
         if (current <= 0) return;
         const nextVal = Math.max(0, current - amount);
@@ -1125,6 +1120,7 @@
       }
 
       function clearSelectedDay() {
+        if (selectedDate > todayISO) return;
         if (!entries[selectedDate]) return;
         delete entries[selectedDate];
         saveEntries(entries);
@@ -1133,7 +1129,7 @@
 
       function setSelectedDate(isoStr) {
         if (!isoStr) return;
-        selectedDate = isoStr;
+        selectedDate = isoStr > todayISO ? todayISO : isoStr;
         datePicker.value = selectedDate;
         renderStats();
         renderMatrix();
@@ -1164,10 +1160,12 @@
           selectedDateLabel.classList.add('text-[#39FF14]');
           selectedDateLabel.classList.remove('text-white');
           jumpTodayBtn.classList.add('hidden');
+          nextDayBtn.disabled = true;
         } else {
           selectedDateLabel.classList.remove('text-[#39FF14]');
           selectedDateLabel.classList.add('text-white');
           jumpTodayBtn.classList.remove('hidden');
+          nextDayBtn.disabled = false;
         }
 
         let total = 0;
@@ -1203,29 +1201,40 @@
       function renderMatrix() {
         contributionGrid.innerHTML = '';
         matrixMonths.innerHTML = '';
+        matrixDayLabels.innerHTML = '';
 
         const now = new Date();
         now.setHours(0, 0, 0, 0);
 
-        const endSunday = new Date(now);
-        endSunday.setDate(now.getDate() - now.getDay());
-        const startDate = new Date(endSunday);
-        startDate.setDate(endSunday.getDate() - 52 * 7);
+        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const totalWeeks = 53;
+        const totalDays = totalWeeks * 7;
 
-        const totalDays = Math.round((now - startDate) / (1000 * 60 * 60 * 24)) + 1;
-        const totalWeeks = Math.ceil(totalDays / 7);
+        // Populate Day-of-Week row labels starting from today's weekday at Row 0 (top-left)
+        for (let r = 0; r < 7; r++) {
+          const d = new Date(now);
+          d.setDate(now.getDate() - r);
+          const span = document.createElement('span');
+          span.className = 'h-3 leading-3';
+          if (r === 0 || r === 2 || r === 4 || r === 6) {
+            span.textContent = dayNames[d.getDay()];
+          }
+          matrixDayLabels.appendChild(span);
+        }
 
         let lastMonth = -1;
         const monthPositions = [];
 
+        // Reverse chronological: i = 0 is today (Row 0, Col 0 -> Top-Left), moving backward day by day
         for (let i = 0; i < totalDays; i++) {
-          const cellDate = new Date(startDate);
-          cellDate.setDate(startDate.getDate() + i);
+          const cellDate = new Date(now);
+          cellDate.setDate(now.getDate() - i);
           const iso = toLocalISO(cellDate);
           const count = entries[iso] || 0;
           const weekIndex = Math.floor(i / 7);
+          const rowIndex = i % 7;
 
-          if (cellDate.getDay() === 0 && cellDate.getMonth() !== lastMonth) {
+          if (rowIndex === 0 && cellDate.getMonth() !== lastMonth) {
             lastMonth = cellDate.getMonth();
             monthPositions.push({
               weekIndex,
@@ -1544,7 +1553,7 @@
           const cleaned = {};
           let importedDays = 0;
           for (const key in parsed) {
-            if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(key) && key <= todayISO) {
               const num = parseInt(parsed[key], 10);
               if (!isNaN(num) && num > 0) {
                 cleaned[key] = num;
@@ -2142,7 +2151,7 @@
             'h-11 rounded-xl bg-transparent hover:bg-[#181818] text-neutral-400 hover:text-white font-mono font-bold text-xs tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95';
 
           requestAnimationFrame(() => {
-            matrixScrollContainer.scrollLeft = matrixScrollContainer.scrollWidth;
+            matrixScrollContainer.scrollLeft = 0;
           });
         } else {
           viewLog.classList.add('hidden');
@@ -2178,6 +2187,7 @@
 
       // Day Navigation Chevrons & Date Picker
       datePicker.value = todayISO;
+      datePicker.max = todayISO;
       datePicker.addEventListener('change', (e) => {
         if (e.target.value) setSelectedDate(e.target.value);
       });
@@ -2187,6 +2197,7 @@
       });
 
       nextDayBtn.addEventListener('click', () => {
+        if (selectedDate >= todayISO) return;
         setSelectedDate(shiftISODate(selectedDate, 1));
       });
 
@@ -2352,7 +2363,7 @@
       renderAll();
 
       requestAnimationFrame(() => {
-        matrixScrollContainer.scrollLeft = matrixScrollContainer.scrollWidth;
+        matrixScrollContainer.scrollLeft = 0;
       });
     })();
   </script>
